@@ -18,5 +18,9 @@ Route::middleware('auth:sanctum')->group(function () {
     });
  
     Route::apiResource('books', BookController::class);
+
     Route::post('/books/{book}/favorite', [FavoriteController::class, 'store']);
+
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+    Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy']);
 });

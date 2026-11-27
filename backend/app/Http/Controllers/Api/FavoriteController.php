@@ -69,6 +69,54 @@ class FavoriteController extends Controller
         }
     }
 
+        /**
+     * GET /api/favorites -> 200 + daftar favorit milik pengguna yang login.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $items = DB::table('favorites')
+            ->join('books', 'books.id', '=', 'favorites.book_id')
+            ->where('favorites.user_id', $request->user()->id)
+            ->orderBy('favorites.created_at')
+            ->orderBy('favorites.id')
+            ->get([
+                'books.id as book_id',
+                'books.title',
+                'books.author',
+                'books.year',
+                'books.status',
+                'favorites.created_at as favorited_at',
+            ]);
+
+        return response()->json($items);
+    }
+
+    /**
+     * DELETE /api/books/{book}/favorite -> 200 (404 bila buku tidak ada atau belum difavoritkan).
+     */
+    public function destroy(Request $request, Book $book): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        $deleted = Favorite::where('user_id', $userId)
+            ->where('book_id', $book->id)
+            ->delete();
+
+        if ($deleted === 0) {
+            return response()->json(['message' => 'Favorit tidak ditemukan.'], 404);
+        }
+
+        Log::info('Favorite removed', [
+            'event' => 'favorite.deleted',
+            'actor' => 'user:'.$userId,
+            'action' => 'remove_favorite',
+            'reason' => 'user_request',
+            'book_id' => $book->id,
+        ]);
+
+        return response()->json(['message' => 'Favorit dihapus.']);
+    }
+
     private function alreadyFavorited(): JsonResponse
     {
         return response()->json(['message' => 'Buku sudah ada di favorit.'], 409);
