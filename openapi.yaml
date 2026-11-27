@@ -1,0 +1,160 @@
+openapi: 3.0.3
+info:
+  title: "Books Tracker API: Favorit Buku"
+  version: 1.0.0
+  description: >
+    Endpoint fitur favorit buku. Semua endpoint membutuhkan token
+    (Authorization: Bearer) dan membalas JSON.
+servers:
+  - url: http://localhost:8000/api
+    description: Backend langsung
+  - url: http://localhost:8080/api
+    description: Lewat Nginx (frontend)
+security:
+  - bearerAuth: []
+paths:
+  /favorites:
+    get:
+      summary: Daftar favorit milik pengguna yang login
+      operationId: listFavorites
+      responses:
+        '200':
+          description: Daftar favorit (paling banyak 5 item).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  $ref: '#/components/schemas/FavoriteBook'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /books/{book}/favorite:
+    parameters:
+      - name: book
+        in: path
+        required: true
+        description: ID buku.
+        schema:
+          type: integer
+    post:
+      summary: Tandai buku sebagai favorit
+      description: >
+        Urutan pemeriksaan: buku ada (404), berstatus finished (422),
+        belum difavoritkan (409), batas 5 belum penuh (422).
+      operationId: addFavorite
+      responses:
+        '201':
+          description: Favorit dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Favorite'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Buku sudah difavoritkan oleh pengguna ini.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Buku sudah ada di favorit.
+        '422':
+          description: Aturan bisnis dilanggar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessError'
+              examples:
+                batasPenuh:
+                  summary: Sudah 5 favorit
+                  value:
+                    message: Batas favorit tercapai (maksimal 5).
+                    code: favorite_limit_reached
+                belumSelesai:
+                  summary: Buku belum finished
+                  value:
+                    message: Hanya buku berstatus finished yang bisa difavoritkan.
+                    code: book_not_finished
+    delete:
+      summary: Hapus buku dari favorit
+      operationId: removeFavorite
+      responses:
+        '200':
+          description: Favorit dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Favorit dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Favorite:
+      type: object
+      required: [book_id, created_at]
+      properties:
+        book_id:
+          type: integer
+          example: 7
+        created_at:
+          type: string
+          format: date-time
+    FavoriteBook:
+      type: object
+      required: [book_id, title, author, year, status, favorited_at]
+      properties:
+        book_id:
+          type: integer
+        title:
+          type: string
+        author:
+          type: string
+        year:
+          type: integer
+        status:
+          type: string
+        favorited_at:
+          type: string
+          format: date-time
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    BusinessError:
+      type: object
+      required: [message, code]
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+          enum: [favorite_limit_reached, book_not_finished]
+  responses:
+    Unauthenticated:
+      description: Token tidak ada atau tidak valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    NotFound:
+      description: Buku tidak ada, atau (pada DELETE) buku belum difavoritkan.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
