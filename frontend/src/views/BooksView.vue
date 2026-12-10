@@ -17,6 +17,9 @@ const message = ref('')
 const errors = ref({})
 const editingId = ref(null)
 const form = reactive({ title: '', author: '', year: '', status: 'to_read' })
+const MAX_FAVORITES = 5
+const favorites = ref([])
+const favMessage = ref('')
 
 function statusLabel(value) {
   return STATUSES.find((s) => s.value === value)?.label ?? value
@@ -40,6 +43,33 @@ async function loadBooks() {
     message.value = 'Gagal memuat data buku.'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadFavorites() {
+  try {
+    const { data } = await api.get('/favorites')
+    favorites.value = data
+  } catch {
+    favMessage.value = 'Gagal memuat favorit.'
+  }
+}
+
+function isFavorite(book) {
+  return favorites.value.some((f) => f.book_id === book.id)
+}
+
+async function toggleFavorite(book) {
+  favMessage.value = ''
+  try {
+    if (isFavorite(book)) {
+      await api.delete(`/books/${book.id}/favorite`)
+    } else {
+      await api.post(`/books/${book.id}/favorite`)
+    }
+    await loadFavorites()
+  } catch (e) {
+    favMessage.value = e.response?.data?.message ?? 'Gagal mengubah favorit.'
   }
 }
 
@@ -84,6 +114,7 @@ async function remove(book) {
     message.value = 'Buku dihapus.'
     if (editingId.value === book.id) resetForm()
     await loadBooks()
+    await loadFavorites()
   } catch {
     message.value = 'Gagal menghapus data.'
   }
@@ -98,7 +129,10 @@ async function logout() {
   }
 }
 
-onMounted(loadBooks)
+onMounted(() => {
+  loadBooks()
+  loadFavorites()
+})
 </script>
 
 <template>
@@ -138,6 +172,8 @@ onMounted(loadBooks)
       <button v-if="editingId" type="button" @click="resetForm">Batal</button>
     </form>
 
+    <p class="counter">Favorit: {{ favorites.length }}/{{ MAX_FAVORITES }}</p>
+    <p v-if="favMessage" class="error">{{ favMessage }}</p>
     <p v-if="loading">Memuat...</p>
     <table v-else-if="books.length" class="card">
       <thead>
@@ -150,6 +186,12 @@ onMounted(loadBooks)
           <td>{{ book.year }}</td>
           <td>{{ statusLabel(book.status) }}</td>
           <td class="actions">
+            <button
+              v-if="book.status === 'finished' || isFavorite(book)"
+              @click="toggleFavorite(book)"
+            >
+              {{ isFavorite(book) ? '★' : '☆' }}
+            </button>
             <button @click="startEdit(book)">Ubah</button>
             <button @click="remove(book)">Hapus</button>
           </td>
@@ -161,6 +203,9 @@ onMounted(loadBooks)
 </template>
 
 <style scoped>
+.counter {
+  font-weight: bold;
+}
 .bar {
   display: flex;
   justify-content: space-between;
