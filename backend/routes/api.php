@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\FavoriteController;
  
 // Satu-satunya endpoint publik.
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
  
 // Semua endpoint lain wajib token.
 Route::middleware('auth:sanctum')->group(function () {
