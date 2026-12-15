@@ -1,8 +1,9 @@
 # Base image: FrankenPHP (Caddy + PHP 8.2, Alpine). Versi dikunci, bukan latest.
-FROM dunglas/frankenphp:1.13.3-php8.2-alpine
+FROM dunglas/frankenphp:1.13.6-php8.2-alpine
 
 # Ekstensi MySQL (installer disediakan image FrankenPHP) + unzip untuk composer
-RUN apk add --no-cache unzip \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache unzip \
     && install-php-extensions pdo_mysql
 
 # Composer dari image resmi, versi dikunci
