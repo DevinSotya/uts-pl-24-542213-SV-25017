@@ -17,3 +17,5 @@ postman
 Dockerfile
 .dockerignore
 README.md
+.phpunit.result.cache
+phpunit.xml
