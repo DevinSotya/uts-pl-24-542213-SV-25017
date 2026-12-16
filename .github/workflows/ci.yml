@@ -130,6 +130,8 @@ jobs:
 
       - name: Summary
         run: |
-          echo "### Images pushed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ${IMAGE_PREFIX}-backend:${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ${IMAGE_PREFIX}-frontend:${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Images pushed"
+            echo "- ${IMAGE_PREFIX}-backend:${GITHUB_SHA}"
+            echo "- ${IMAGE_PREFIX}-frontend:${GITHUB_SHA}"
+          } >> "$GITHUB_STEP_SUMMARY"
