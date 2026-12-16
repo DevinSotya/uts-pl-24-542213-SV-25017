@@ -46,7 +46,8 @@ services:
       SEED_USER_EMAIL: ${SEED_USER_EMAIL}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD}
     ports:
-      - "8000:8000"
+      # Hanya dari laptop sendiri (Postman, debugging); aplikasi diakses lewat Nginx di :8080.
+      - "127.0.0.1:8000:8000"
     # Port 9180 (metrik Prometheus) sengaja TIDAK dipublish ke host; hanya jaringan Docker.
     healthcheck:
       # /health benar-benar memeriksa database dan cache; 503 membuat curl -f gagal.
