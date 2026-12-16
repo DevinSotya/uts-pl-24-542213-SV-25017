@@ -12,8 +12,13 @@ RUN npm run build
 
 # ---- Tahap 2: sajikan hasil build dengan Nginx non-root (tanpa node_modules) ----
 FROM nginxinc/nginx-unprivileged:1.28-alpine
+# root hanya untuk apk; proses akhir tetap nginx (non-root)
 USER root
-RUN apk upgrade --no-cache
+# Modul nginx tidak dipakai (nginx.conf hanya proxy_pass dan try_files). Menghapusnya
+# melepas kunci versi nginx sehingga bisa naik, dan memperkecil permukaan serangan.
+RUN apk del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+    && apk add --no-cache --upgrade nginx \
+    && apk upgrade --no-cache
 USER nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html
